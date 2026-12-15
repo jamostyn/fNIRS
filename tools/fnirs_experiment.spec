@@ -21,7 +21,9 @@ a = Analysis(  # noqa: F821
     pathex=[ROOT],
     datas=NOTICES,
     # Programs are imported by name in app_main.run, invisible to the bundler.
-    hiddenimports=sorted(set(app_main.PROGRAMS.values())),
+    # The shared parts (workspace_shared/, a committed copy) are loaded by name in shared_parts.part.
+    hiddenimports=sorted(set(app_main.PROGRAMS.values()) | {
+        "workspace_shared", "workspace_shared.data_folders", "workspace_shared.hide_paths"}),
     # The app is released mode only: nothing from dev_only/ (dev_mode.py), and none of the analysis
     # libraries those parts use. Also present in this Python but never used by the app.
     excludes=["dev_only", "numpy", "scipy", "pandas", "matplotlib", "IPython", "jupyter", "notebook",

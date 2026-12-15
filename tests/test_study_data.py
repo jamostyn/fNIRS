@@ -98,6 +98,17 @@ class TestTestsStayOut(unittest.TestCase):
             with self.assertRaisesRegex(PermissionError, "real data"):
                 change()
 
+    def test_no_test_can_look_at_the_pilot_data_or_the_naming_file(self):
+        """Catches the guard letting a test read the real data folder (pilot recordings) or the file
+        that names the study folder: every test uses made-up recordings, whatever is on disk."""
+        data = os.path.join(PROJECT, "data")
+        for look in (lambda: open(os.path.join(data, "any_session_main.csv")),
+                     lambda: open(os.path.join(data, "any_session_main.csv"), "rb"),
+                     lambda: os.listdir(data), lambda: list(os.scandir(data)),
+                     lambda: open(os.path.join(PROJECT, study_folder.FILE_NAME))):
+            with self.assertRaisesRegex(PermissionError, "real data"):
+                look()
+
 
 class TestTheFilesSayWhichKind(Folders):
     def header_of(self, place, session_id):

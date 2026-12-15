@@ -10,21 +10,26 @@ Every session is one or the other, chosen on its first screen (since
 
 | | Pilot | Study |
 |---|---|---|
-| Where | `data/` (the app: `~/fNIRS Experiment/data/`) | the study folder, outside, named per computer |
+| Where | `pilot/` inside the data folder when one is named, else `data/` (the app: `data/` in its own folder `fNIRS Experiment` in the home folder) | the data folder itself, outside, named per computer |
 | Layout | all sessions side by side | one folder per session, `STUDY-<id>/` |
 | Names | `<id>_main.csv` … | `STUDY-<id>_main.csv` … |
 | `# session_kind` in `_main.csv` | `pilot`, or no such row (older) | `study` |
 | `# Participant`, first line of every CSV | `<id>` | `STUDY-<id>` |
-| Saved breathing paces | `data/timing_presets/` | `timing_presets/` in the study folder |
+| Saved breathing paces | `timing_presets/` beside the pilot sessions | `timing_presets/` in the data folder |
 
 Nothing else differs: same files, columns and events. In a study header
 `OUTPUT_DIR` reads `(study folder)`, so no personal path is in a shared file.
 
-**Where the study folder is:** one line, the full path, in
-`data_folder.local.txt` (never in git) in the project folder; for the app in
-`~/fNIRS Experiment/`. Without it there are only pilot sessions. The folder is
-never created by the program and must not be inside the project
-(`study_folder.py`).
+**Where the data folder is** (`study_folder.py`; the first of these that names one wins, a
+named one that can't be used is an error, never a reason to look further):
+the environment variable `FNIRS_DATA_FOLDER`; the owner's hidden pointer, section
+"fNIRS project"; one line, the full path, in `data_folder.local.txt` (never in git) in the
+project folder, for the app in its own folder `fNIRS Experiment` in the home folder. Without one there are only pilot
+sessions, in `data/`. The folder is never created by the program and must not be inside the
+project. Its path is never printed, logged or put in a file: every message says `[data path]`
+(`safe_paths.py`). When a data folder is named, pilot sessions, saved paces, quick-test runs and
+copies from the study go in its `pilot/` folder (made by the first session; header `OUTPUT_DIR`
+reads `(pilot folder)`), so the project folder holds no recordings.
 
 **If the study folder disappears during a session** (`session_files.py`): the
 whole session so far is written to

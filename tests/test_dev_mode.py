@@ -8,7 +8,6 @@ released one (no dev_only/) in a separate process.
 import os
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest import mock
 
@@ -40,7 +39,8 @@ class TestTheSwitch(unittest.TestCase):
     def test_only_the_flag_on_the_command_turns_dev_mode_on_and_it_is_taken_off(self):
         """Catches dev mode being reachable any other way (a setting, a file, an environment variable)."""
         code, out = python("import sys, dev_mode; print(dev_mode.IS_DEV, sys.argv[1:])", PROJECT, ["--dev", "x"])
-        self.assertEqual((code, out.strip().splitlines()[-1]), (0, "True ['x']"))
+        # The released copy has no dev_only/: there the flag does nothing, and is still taken off the command.
+        self.assertEqual((code, out.strip().splitlines()[-1]), (0, f"{dev_mode.present()} ['x']"))
         code, out = python("import dev_mode; print(dev_mode.IS_DEV)", PROJECT)
         self.assertEqual(out.strip().splitlines()[-1], "False")
         env_try = {**os.environ, "FNIRS_DEV": "1", "DEV": "1", "PYTHONPATH": PROJECT}
@@ -105,52 +105,8 @@ class TestDevMode(unittest.TestCase):
     def test_the_dev_programs_are_listed(self):
         code, out = python("import app_main; print(sorted(app_main.PROGRAMS))", PROJECT, ["--dev"])
         for name in ("quick_test", "viewer", "pipeline", "study_folder"):
-            self.assertIn(name, out)
-
-
-class TestTheReleasedCopy(unittest.TestCase):
-    """A copy made as the release makes it (public_repo.project_files: dev_only/ and its tests left out)."""
-
-    @classmethod
-    def setUpClass(cls):
-        sys.path.insert(0, os.path.join(PROJECT, "tools"))
-        try:
-            import public_repo
-        except ImportError:   # the released copy itself has no publishing tools
-            raise unittest.SkipTest("publishing tools are workspace-only")
-        finally:
-            sys.path.pop(0)
-        cls.tmp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.tmp.cleanup)
-        cls.names = public_repo.project_files(public_repo.PROJECT, include_new=True)
-        public_repo.sync(cls.names, public_repo.PROJECT, public_repo.Path(cls.tmp.name))
-
-    def test_nothing_dev_is_in_it(self):
-        self.assertTrue(self.names)
-        for name in self.names:
-            self.assertFalse(name.startswith(("dev_only", "tests/dev_only")), name)
-        self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "dev_only")))
-        self.assertNotIn("study_folder_check", " ".join(self.names))
-
-    def test_it_runs_without_dev_only_and_ignores_the_flag(self):
-        code = ("import sys, dev_mode, main, menu, launcher, app_main, app_check, nback_protocol, study_folder\n"
-                "print(dev_mode.IS_DEV, sorted(app_main.PROGRAMS), [d.key for d in menu.build_dropdowns([])])\n"
-                "print(launcher.experiment_command(python='/py')[-1].endswith('main.py'))\n")
-        status, out = python(code, self.tmp.name, [])
-        self.assertEqual(status, 0, out)
-        status, flagged = python(code, self.tmp.name, ["--dev"])   # no dev_only/: the flag does nothing
-        self.assertEqual(status, 0, flagged)
-        for text in (out, flagged):
-            self.assertIn("False ['check', 'experiment', 'menu', 'nback']", text)
-            self.assertNotIn("voice_cues", text)
-
-    def test_its_self_check_passes_with_no_dev_part(self):
-        home = tempfile.mkdtemp(dir=self.tmp.name)
-        code = f"import app_paths; app_paths.home_dir = lambda: {home!r}\nimport app_check, sys; sys.exit(app_check.main())"
-        status, out = python(code, self.tmp.name)
-        self.assertEqual(status, 0, out)
-        self.assertIn("All checks passed.", out)
-        self.assertNotIn("Voice", out)
+            # In the released copy (no dev_only/) --dev adds none of them.
+            (self.assertIn if dev_mode.present() else self.assertNotIn)(name, out)
 
 
 if __name__ == "__main__":

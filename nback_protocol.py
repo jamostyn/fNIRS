@@ -37,6 +37,7 @@ from menu import Dropdown, run_dropdown_screen, voice_dropdowns
 import demographics
 import kind_screen
 import nback
+import safe_paths
 import session_kind
 from pause import PauseManager
 from timings import TECHNIQUES, Timings, describe
@@ -141,7 +142,7 @@ def main():
     screen = open_display("Breathing Experiment - n-back + meditation")
     logger = None
     try:
-        place, choices = kind_screen.set_up(screen, session_kind.pilot(OUTPUT_DIR), run_setup)
+        place, choices = kind_screen.set_up(screen, session_kind.pilot_for(OUTPUT_DIR), run_setup)
         participant_id = place.session_id(make_participant_id())
         seed = random.randrange(2 ** 31)
         logger = open_logger(place, participant_id,
@@ -159,4 +160,5 @@ def main():
 
 
 if __name__ == "__main__":
+    safe_paths.install()   # the data folder never shows in an error
     sys.exit(main())

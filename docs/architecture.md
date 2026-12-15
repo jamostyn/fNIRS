@@ -163,7 +163,8 @@ then both slow, or the reverse. Technique alternates within each block.
 | `menu.py` | Researcher setup screen: click-to-cycle dropdowns, Start button, the pilot/study band on top. |
 | `kind_screen.py` | First screen: pilot or study; the band; Back and Forward between the two screens. |
 | `session_kind.py` | Shared: what pilot and study mean for a session's files (`Place`). |
-| `study_folder.py` | Shared: which folder holds study data on this computer, and can it be used. |
+| `study_folder.py` | Shared: which data folder this computer names (environment variable, hidden pointer, `data_folder.local.txt`), and can it be used. |
+| `safe_paths.py`, `shared_parts.py` | Shared: every message says `[data path]` for the data folder; loads the shared parts (`workspace_shared/` is a committed copy, bundled in the app). |
 | `session_files.py` | Shared: writes a study session so that losing its folder loses nothing. |
 | `share_session.py` | Copies picked study files into the project, questionnaire only when asked. |
 | `counterbalance.py` | Turns three booleans into the ordered trial list. Pure. |

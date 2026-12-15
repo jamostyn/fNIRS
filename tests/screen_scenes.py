@@ -204,7 +204,7 @@ def _build():
     for name in ("fixation", "letter", "end", "pause", "flowers"):
         add(name, simple_scene(name))
     add("pilot or study", kind_scene(None))
-    add("pilot or study with a problem", kind_scene(LONG_PROBLEM + "\nClick Study session to check again."))
+    add("pilot or study with a problem", kind_scene(LONG_PROBLEM + "\nClick again to check."))
     for place in (PILOT, STUDY):
         add(f"setup {place.kind}", setup_scene(place, "Experiment Setup",
                                                lambda: menu.build_dropdowns(["Pilot 4 slow"]), menu.CHOICE_KEYS, False))

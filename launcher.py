@@ -15,7 +15,9 @@ import tempfile
 import app_main
 import app_paths
 import dev_mode
+import safe_paths
 import session_files
+import session_kind
 import share_session
 
 PROJECT_DIR = app_paths.SOURCE_DIR
@@ -90,8 +92,8 @@ def pilot_folder():
     """Where the file windows open: the pilot data, never the study folder. If it
     isn't there yet, its parent: given a missing folder, macOS would open the
     last one used, which could be the study folder."""
-    folder = os.path.join(WORK_DIR, "data")
-    return folder if os.path.isdir(folder) else WORK_DIR
+    root, problem = session_kind.pilot_root(os.path.join(WORK_DIR, "data"))
+    return root if root and os.path.isdir(root) else WORK_DIR
 
 
 def waiting_text(rescue_root=app_paths.RESCUE_DIR):
@@ -213,7 +215,7 @@ class LauncherWindow:
         self._start(Child("The quick test", quick_test_command(path), self.spawn), on_exit=finished)
 
     def copy_study_files(self):
-        self.status.config(text=share_session.run(self.root) or waiting_text())
+        self.status.config(text=safe_paths.safe(share_session.run(self.root) or waiting_text()))
 
     def open_analysis(self):
         from tkinter import filedialog
@@ -260,9 +262,9 @@ class LauncherWindow:
         if message:
             from tkinter import messagebox
             if child.process.poll() == session_files.EXIT_RESCUED:
-                messagebox.showwarning("The session was saved in another place", message)
+                messagebox.showwarning("The session was saved in another place", safe_paths.safe(message))
             else:
-                messagebox.showerror("Something went wrong", message)
+                messagebox.showerror("Something went wrong", safe_paths.safe(message))
 
 
 def main():
@@ -279,4 +281,5 @@ def main():
 
 
 if __name__ == "__main__":
+    safe_paths.install()   # the data folder never shows in an error
     sys.exit(main())

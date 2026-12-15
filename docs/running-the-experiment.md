@@ -159,13 +159,14 @@ The first screen of every session asks **Pilot session** or **Study session**;
 nothing is chosen beforehand. The setup screen then shows the choice in a band
 across the top, blue for pilot, red with a white line for study, with the folder
 it saves in. Back returns to the question. Participants never see either screen's
-band. Quick tests are always kept with the pilot data.
+band. Quick tests are always kept with the pilot data (in `test_runs/` there).
 
-Study sessions need a folder for them named on this computer, once: make the
-folder, then a text file `data_folder.local.txt` in the project folder (for the
-app: in `~/fNIRS Experiment`) whose one line is the folder's full path. If it
-isn't named, isn't there or can't be written to, the screen says why and the
-study session doesn't start. To check beforehand, without a session:
+The data folder (study sessions, and the pilot sessions in its `pilot/` folder) is named once per
+computer: by the owner's data-folder tool (the hidden pointer), or by the environment variable
+`FNIRS_DATA_FOLDER`, or by a text file `data_folder.local.txt` in the project folder (for the
+app: in its own folder `fNIRS Experiment` in the home folder) whose one line is the folder's full path; in that order. Without
+one, pilot sessions go in `data/` and study sessions can't start. If it isn't there or can't be
+written to, the screen says why (the path shows as `[data path]`) and neither kind starts. To check beforehand, without a session:
 
 ```bash
 /usr/local/bin/python3.11 study_folder.py
@@ -177,7 +178,7 @@ this computer; the start menu says where, until it has been moved.
 
 **Copy study files into the project...** on the start menu: pick the files; the
 list of what will be copied is shown first. Questionnaire files are left out
-unless you say yes to a second question. Copies go to `data/shared_from_study/`,
+unless you say yes to a second question. Copies go to `shared_from_study/` in the pilot folder (`data/` when no data folder is named),
 nothing is overwritten, and the study files stay as they are.
 
 ## Setup menu

@@ -14,6 +14,7 @@ import sys
 
 import app_paths
 import dev_mode
+import safe_paths
 
 PROGRAM_FLAG = "--program"
 # Program name -> the module whose main() runs it. The modules are imported
@@ -57,7 +58,7 @@ def enter_home():
         os.makedirs(home, exist_ok=True)
         os.chdir(home)
     except OSError as err:
-        print(f"Cannot use the data folder {home}: {err.strerror}", file=sys.stderr)
+        print(safe_paths.safe(f"Cannot use the data folder {home}: {err.strerror}"), file=sys.stderr)
         return False
     return True
 
@@ -69,4 +70,5 @@ def main():
 
 
 if __name__ == "__main__":
+    safe_paths.install()   # the data folder never shows in an error
     sys.exit(main())

@@ -93,7 +93,7 @@ def draw(screen, problem, forward=False):
         _text(screen, small, notes[kind], TEXT_COLOR, (rect.centerx, rect.centery + 28))
     if problem:
         y = rects[session_kind.PILOT].bottom + 40
-        for line in wrap(problem + "\nClick Study session to check again.", lambda t: small.size(t)[0], w - 4 * MARGIN):
+        for line in wrap(problem + "\nClick again to check.", lambda t: small.size(t)[0], w - 4 * MARGIN):
             _text(screen, small, line, ERROR_COLOR, (w // 2, y))
             y += small.get_linesize()
     _text(screen, small, "Click one to continue. Esc to quit.", TEXT_COLOR, (w // 2, h - 40))
@@ -128,7 +128,9 @@ def choose(screen, pilot_place, came_from=None, find_study=session_kind.study, p
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 kind = next((k for k, r in rects.items() if r.collidepoint(event.pos)), kind)
             if kind == session_kind.PILOT:
-                return pilot_place
+                problem = pilot_place.blocked
+                if not problem:
+                    return pilot_place
             if kind == session_kind.STUDY:
                 place, problem = find_study()
                 if place:

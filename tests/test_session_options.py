@@ -6,7 +6,6 @@ paced for the wrong speed, or a quick test logged among participant sessions
 would all look normal on screen.
 """
 
-import json
 import os
 import tempfile
 import unittest
@@ -18,11 +17,8 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame  # noqa: E402
 
 import experiment  # noqa: E402
-import launcher  # noqa: E402
 import main as main_mod  # noqa: E402
 import presets  # noqa: E402
-from dev_only import quick_test  # noqa: E402
-from dev_only import quick_test_dialog as dialog  # noqa: E402
 import timings  # noqa: E402
 from counterbalance import build_order, speeds_in  # noqa: E402
 from timings import Timings  # noqa: E402
@@ -178,127 +174,6 @@ class TestAutoSave(unittest.TestCase):
         name = main_mod.calibration_saver(log, "20261023140000")({"normal": (0.02, 0.02, 0, 0)})
         self.assertIsNone(name)
         self.assertEqual(log.events(), ["timings_save_failed"])
-
-
-class TestVoiceUnavailable(unittest.TestCase):
-    def test_missing_voice_is_logged_and_the_researcher_is_told(self):
-        """Catches cues the researcher chose silently not playing."""
-        from dev_only.voice import VoiceCues, VoiceUnavailable
-
-        shown, log = [], Log()
-        with mock.patch.object(VoiceCues, "load", side_effect=VoiceUnavailable("no audio")), \
-             mock.patch.object(main_mod, "wait_for_start", lambda s, m, subtitle: shown.append(subtitle)):
-            self.assertIsNone(main_mod.load_voice(None, log))
-        self.assertEqual(log.events(), ["voice_unavailable"])
-        self.assertIn("no audio", shown[0])
-
-
-class TestQuickTest(unittest.TestCase):
-    GOOD = {"speed": "slow", "technique": "ujjayi", "timings": [3.5, 5.5, 0, 0],
-            "duration_s": 20, "voice": False}
-
-    def write(self, data):
-        fd, path = tempfile.mkstemp(suffix=".json")
-        with os.fdopen(fd, "w") as fh:
-            fh.write(data if isinstance(data, str) else json.dumps(data))
-        self.addCleanup(os.unlink, path)
-        return path
-
-    def test_quick_test_runs_one_condition_for_the_chosen_time(self):
-        """Catches the quick test running the protocol length, or rests, or more
-        than the one condition chosen."""
-        pygame.init()
-        screen = pygame.display.set_mode((320, 240))
-        seen = []
-        with mock.patch.object(experiment, "wait_for_start", lambda *a, **k: None), \
-             mock.patch.object(experiment, "run_condition",
-                               lambda *a, **k: seen.append((a[3:9], k))), \
-             mock.patch.object(experiment, "show_end_screen", lambda *a, **k: None):
-            experiment.run_quick_test(screen, mock.MagicMock(), Log(), "slow", "ujjayi",
-                                      SLOW, 20.0, voice="v")
-        self.assertEqual(len(seen), 1)
-        args, kwargs = seen[0]
-        self.assertEqual(args, ("slow", "ujjayi") + tuple(SLOW))
-        self.assertEqual(kwargs, {"duration_s": 20.0, "voice": "v"})
-
-    def test_quick_tests_log_away_from_participant_sessions(self):
-        """Catches test runs landing in data/ beside real sessions, where they
-        could be mistaken for participants."""
-        with tempfile.TemporaryDirectory() as tmp, \
-             mock.patch.object(quick_test, "TEST_RUN_DIR", tmp), \
-             mock.patch.object(quick_test, "run_quick_test"):
-            self.assertEqual(quick_test.main([self.write(self.GOOD)]), 0)
-            files = os.listdir(tmp)
-        self.assertTrue(files and all(f.startswith("TEST-") for f in files))
-        self.assertTrue([f for f in files if f.endswith("_events.tsv")])
-
-    def test_test_run_folder_is_separate_from_sessions(self):
-        """Catches TEST_RUN_DIR being pointed at the session folder itself."""
-        import config
-        self.assertNotEqual(os.path.normpath(config.TEST_RUN_DIR), os.path.normpath(config.OUTPUT_DIR))
-        self.assertTrue(os.path.normpath(config.TEST_RUN_DIR).startswith(
-            os.path.normpath(config.OUTPUT_DIR) + os.sep))
-
-    def test_quick_test_header_says_it_was_a_test(self):
-        meta = quick_test.metadata(timings.validate_quick_test(self.GOOD), "TEST-1")
-        self.assertEqual(meta["mode"], "quick_test")
-        self.assertEqual(meta["timings"], [3.5, 5.5, 0.0, 0.0])
-
-    def test_bad_settings_files_stop_before_opening_a_window(self):
-        for bad in ({**self.GOOD, "duration_s": 999}, "{not json"):
-            with self.subTest(settings=str(bad)[:30]):
-                # TEST_RUN_DIR redirected too: if validation ever fails open,
-                # this test must not write a run into the real data folder.
-                with tempfile.TemporaryDirectory() as tmp, \
-                     mock.patch.object(quick_test, "TEST_RUN_DIR", tmp), \
-                     mock.patch.object(quick_test, "open_display") as display:
-                    self.assertEqual(quick_test.main([self.write(bad)]), 2)
-                display.assert_not_called()
-
-    def test_what_the_form_writes_is_what_the_quick_test_reads(self):
-        """Catches the menu's settings file and quick_test.py disagreeing on its
-        shape -- every quick test would fail to start."""
-        settings = dialog.form_settings(
-            "normal", "regular",
-            {"inhale_s": "1.5", "exhale_s": "2.5", "hold_in_s": "0.5", "hold_out_s": "0"},
-            "30", True)
-        path = launcher.write_settings_file(settings)
-        self.addCleanup(os.unlink, path)
-        self.assertEqual(quick_test.load_settings(path), settings)
-
-    def test_menu_launches_the_quick_test_script(self):
-        self.assertEqual(launcher.quick_test_command("/t/s.json", python="/py"),
-                         ["/py", "-m", "dev_only.quick_test", "/t/s.json"])
-
-
-class TestQuickTestForm(unittest.TestCase):
-    def test_form_starts_from_the_presets_timings_for_that_speed(self):
-        """Catches the form loading a preset's normal timings into a slow test."""
-        load = lambda name: {"normal": NORMAL, "slow": SLOW}
-        self.assertEqual(dialog.starting_timings("slow", "p", load)[0], SLOW)
-
-    def test_preset_without_that_speed_falls_back_to_defaults_and_says_so(self):
-        values, note = dialog.starting_timings("slow", "p", lambda n: {"normal": NORMAL})
-        self.assertEqual(values, timings.DEFAULTS["slow"])
-        self.assertIn("no slow", note)
-
-    def test_unreadable_preset_falls_back_with_the_reason(self):
-        def broken(name):
-            raise presets.PresetError("p.json is not a timing preset.")
-        values, note = dialog.starting_timings("normal", "p", broken)
-        self.assertEqual(values, timings.DEFAULTS["normal"])
-        self.assertIn("not a timing preset", note)
-
-    def test_form_refuses_bad_text_with_a_message(self):
-        """Catches a typo such as an empty field launching a broken test."""
-        fields = {"inhale_s": "", "exhale_s": "2.5", "hold_in_s": "0", "hold_out_s": "0"}
-        with self.assertRaises(timings.InvalidTimings):
-            dialog.form_settings("normal", "regular", fields, "30", False)
-
-    def test_rate_readout_matches_the_shared_formula(self):
-        fields = {"inhale_s": "1.5", "exhale_s": "2.5", "hold_in_s": "0", "hold_out_s": "0"}
-        self.assertEqual(dialog.bpm_text(fields), "Rate: 15.00 breaths/min")
-        self.assertIn("check", dialog.bpm_text({**fields, "inhale_s": "x"}))
 
 
 if __name__ == "__main__":

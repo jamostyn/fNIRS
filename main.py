@@ -9,6 +9,7 @@ import kind_screen
 import presets
 import session_files
 import session_kind
+import safe_paths
 import session_log
 from config import FULLSCREEN, WINDOW_SIZE, OUTPUT_DIR, VOICE_MIXER_BUFFER
 from logger import Logger
@@ -153,7 +154,7 @@ def main():
     screen = open_display("Breathing Experiment")
     logger = None
     try:
-        place, choices = kind_screen.set_up(screen, session_kind.pilot(OUTPUT_DIR), run_menu)
+        place, choices = kind_screen.set_up(screen, session_kind.pilot_for(OUTPUT_DIR), run_menu)
         order = build_order(
             rest_first=choices["rest_first"],
             slow_first=bool(choices["slow_first"]),
@@ -194,4 +195,5 @@ def main():
 
 
 if __name__ == "__main__":
+    safe_paths.install()   # the data folder never shows in an error
     main()

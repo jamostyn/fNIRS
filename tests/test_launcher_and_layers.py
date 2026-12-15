@@ -19,7 +19,7 @@ EXPERIMENT_MODULES = ["main", "config", "menu", "counterbalance", "calibration",
                       "demographics", "kind_screen"]
 # Pure-Python modules both halves use. Standard library only.
 SHARED_MODULES = ["timings", "presets", "session_log", "nback_scoring", "app_paths",
-                  "study_folder", "session_files", "session_kind", "share_session"]
+                  "study_folder", "session_files", "session_kind", "share_session", "safe_paths", "shared_parts"]
 SCIENTIFIC = {"dev_only", "numpy", "scipy", "pandas", "matplotlib"}
 
 
@@ -146,7 +146,7 @@ class TestLayering(unittest.TestCase):
                 self.assertFalse(names & ({"pygame"} | SCIENTIFIC | set(EXPERIMENT_MODULES)))
                 self.assertTrue(names <= allowed_project | {
                     "json", "math", "os", "re", "typing", "datetime", "csv", "statistics",
-                    "sys", "dataclasses", "shutil", "tempfile", "filecmp", "tkinter"}, names)
+                    "sys", "dataclasses", "shutil", "tempfile", "filecmp", "tkinter", "importlib"}, names)
 
     def test_launcher_imports_neither_side_at_module_level(self):
         """Catches the menu failing to open because a library only one of its

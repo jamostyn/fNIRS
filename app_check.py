@@ -15,6 +15,7 @@ import tempfile
 
 import app_paths
 import dev_mode
+import safe_paths
 
 
 def check_task_code():
@@ -70,14 +71,23 @@ def app_bundle():
 
 
 def check_data_folder():
-    folder = os.path.join(app_paths.home_dir(), "data")
+    """Where pilot data goes: the data folder if one is named (never made here: a lost disk must be
+    noticed), else `data` under the program's folder."""
+    import session_kind
+    place = session_kind.pilot_for(os.path.join(app_paths.home_dir(), "data"))
+    if place.blocked:
+        raise RuntimeError(place.blocked)
+    folder = place.root
     bundle = app_bundle()
     if bundle and os.path.realpath(folder).startswith(bundle + os.sep):
         raise RuntimeError(f"data would be saved inside the app ({folder}), which breaks it")
-    os.makedirs(folder, exist_ok=True)
+    if place.preset_dir:
+        folder = os.path.dirname(folder)      # the data folder itself; its pilot folder is made by the first session
+    else:
+        os.makedirs(folder, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=folder):
         pass
-    return f"can save to {folder}"
+    return safe_paths.safe(f"can save to {folder}")
 
 
 CHECKS = [
@@ -102,11 +112,12 @@ def main():
             print(f"ok    {label}: {check()}")
         except Exception as err:  # noqa: BLE001 -- report every failure, then carry on
             failures += 1
-            print(f"FAIL  {label}: {type(err).__name__}: {err}")
+            print(safe_paths.safe(f"FAIL  {label}: {type(err).__name__}: {err}"))
     print("All checks passed." if not failures else f"{failures} check(s) failed.")
     sys.stdout.flush()
     return 1 if failures else 0
 
 
 if __name__ == "__main__":
+    safe_paths.install()   # the data folder never shows in an error
     sys.exit(main())
