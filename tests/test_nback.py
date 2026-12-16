@@ -169,43 +169,52 @@ class TestScoring(unittest.TestCase):
 
 
 class TestTrialLoop(unittest.TestCase):
+    """Real trial loops, each run once (a block of 4 trials takes 0.3 s) and looked at from several sides."""
     BLOCK = [("A", False), ("B", False), ("A", True), ("C", False)]
 
-    def run_block(self, poll, **kw):
+    @classmethod
+    def run_block(cls, poll, **kw):
         s = screen()
-        return nback.run_block(s, PauseManager(s, None), self.BLOCK, test="t", block_index=0,
+        return nback.run_block(s, PauseManager(s, None), cls.BLOCK, test="t", block_index=0,
                                poll=poll, trial_s=0.08, stimulus_s=0.02, **kw)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = []
+
+        class Table:
+            def write(self, **fields):
+                cls.rows.append(fields)
+        started = time.monotonic()
+        cls.j = cls.run_block(lambda: [J], table=Table())
+        cls.j_took = time.monotonic() - started
+        cls.f = cls.run_block(lambda: [F])
+        cls.none = cls.run_block(lambda: [])
+        cls.both = cls.run_block(lambda: [J, F])
 
     def test_j_means_match_and_f_means_no_match(self):
         """Catches the response keys being swapped -- every answer would be scored
         as its opposite."""
-        self.assertEqual({r["response"] for r in self.run_block(lambda: [J])}, {nback.MATCH})
-        self.assertEqual({r["response"] for r in self.run_block(lambda: [F])}, {nback.NONMATCH})
+        self.assertEqual({r["response"] for r in self.j}, {nback.MATCH})
+        self.assertEqual({r["response"] for r in self.f}, {nback.NONMATCH})
 
     def test_only_the_first_response_in_a_trial_counts(self):
         """Catches a participant's correction (or a double press) overwriting
         their first answer and its reaction time."""
-        records = self.run_block(lambda: [J, F])
-        self.assertTrue(all(r["response"] == nback.MATCH for r in records))
+        self.assertTrue(all(r["response"] == nback.MATCH for r in self.both))
 
     def test_no_key_is_an_omission_and_wrong(self):
-        records = self.run_block(lambda: [])
-        self.assertTrue(all(r["response"] is None and not r["correct"] for r in records))
+        self.assertTrue(all(r["response"] is None and not r["correct"] for r in self.none))
 
-    def test_scored_against_the_block_sequence(self):
-        records = self.run_block(lambda: [J])
-        self.assertEqual([r["correct"] for r in records], [False, False, True, False])
-
-    def test_each_trial_lasts_its_full_time(self):
-        """Catches a trial ending on the first keypress -- a fast participant would
-        finish early and see letters at a different pace from everyone else."""
-        started = time.monotonic()
-        self.run_block(lambda: [J])
-        self.assertGreaterEqual(time.monotonic() - started, 4 * 0.08)
-
-    def test_reaction_time_is_within_the_trial(self):
-        records = self.run_block(lambda: [J])
-        self.assertTrue(all(0 <= r["rt_ms"] < 80 for r in records))
+    def test_scored_timed_and_written_to_the_table(self):
+        """Catches wrong scoring against the block sequence, a trial ending on the
+        first keypress (a fast participant would see letters at a different pace),
+        a reaction time outside its trial, or a trial missing from the table."""
+        self.assertEqual([r["correct"] for r in self.j], [False, False, True, False])
+        self.assertGreaterEqual(self.j_took, 4 * 0.08)
+        self.assertTrue(all(0 <= r["rt_ms"] < 80 for r in self.j))
+        self.assertEqual(len(self.rows), 4)
+        self.assertEqual(set(self.rows[0]), set(nback.TABLE_COLUMNS))
 
     def test_a_researcher_pause_marks_the_trial(self):
         """Catches a paused trial being kept as a normal trial."""
@@ -220,16 +229,6 @@ class TestTrialLoop(unittest.TestCase):
         records = self.run_block(poll)
         self.assertTrue(records[0]["paused"])
         self.assertFalse(any(r["paused"] for r in records[1:]))
-
-    def test_every_trial_is_written_to_the_table(self):
-        rows = []
-
-        class Table:
-            def write(self, **fields):
-                rows.append(fields)
-        self.run_block(lambda: [J], table=Table())
-        self.assertEqual(len(rows), 4)
-        self.assertEqual(set(rows[0]), set(nback.TABLE_COLUMNS))
 
     def test_escape_quits(self):
         with self.assertRaises(SystemExit):

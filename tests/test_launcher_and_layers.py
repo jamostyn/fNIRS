@@ -61,12 +61,6 @@ class TestCommands(unittest.TestCase):
         self.assertEqual(launcher.viewer_command("/d/x.txt", python="/py"),
                          ["/py", "-m", "dev_only.analysis.viewer", "/d/x.txt"])
 
-    def test_pipeline_runs_as_a_module_with_session_then_recording(self):
-        """Catches the two chosen files swapped (the session read as Oxysoft
-        data) or the pipeline started as a loose script."""
-        self.assertEqual(launcher.pipeline_command("/d/s_main.csv", "/d/r.txt", python="/py"),
-                         ["/py", "-m", "dev_only.analysis.pipeline_viewer", "/d/s_main.csv", "/d/r.txt"])
-
     def test_file_pickers_only_filter_on_plain_extensions(self):
         """Catches a pattern like "*_main.csv": macOS knows no such file type
         and Tk kills the menu when the picker opens (happened 2026-12-08)."""

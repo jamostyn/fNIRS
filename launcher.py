@@ -67,8 +67,9 @@ def viewer_command(export_path, python=sys.executable):
     return [python, "-m", "dev_only.analysis.viewer", export_path]
 
 
-def pipeline_command(session_path, export_path, python=sys.executable):
-    return [python, "-m", "dev_only.analysis.pipeline_viewer", session_path, export_path]
+def pipeline_command(session_path, export_path, python=sys.executable, short_args=()):
+    """short_args: the short-channel choice (dev_only.short_choice.command_args)."""
+    return [python, "-m", "dev_only.analysis.pipeline_viewer", session_path, export_path, *short_args]
 
 
 def quick_test_command(settings_path, python=sys.executable):
@@ -242,9 +243,27 @@ class LauncherWindow:
         export = filedialog.askopenfilename(
             title="2 of 2: choose its Oxysoft concentration export (.txt)",
             initialdir=pilot_folder(), filetypes=EXPORT_FILETYPES)
-        if export:
-            self.status.config(text=f"Processing {os.path.basename(export)} (about 30 s)...")
-            self._start(Child("The processing pipeline", pipeline_command(session, export), self.spawn))
+        if not export:
+            return
+        short_args = self.ask_short_channels(export)
+        if short_args is None:
+            return
+        self.status.config(text=f"Processing {os.path.basename(export)} (about 30 s)...")
+        self._start(Child("The processing pipeline", pipeline_command(session, export, short_args=short_args),
+                          self.spawn))
+
+    def ask_short_channels(self, export):
+        """The short-channel choice for this export, as viewer options; None if cancelled or unreadable."""
+        from tkinter import messagebox
+
+        from dev_only import short_choice
+
+        try:
+            channels = short_choice.export_channels(export)
+        except Exception as err:   # a wrong file: say so here, not in a window that opens and closes
+            messagebox.showerror("Cannot read the export", safe_paths.safe(f"{os.path.basename(export)}: {err}"))
+            return None
+        return short_choice.ask(self.root, channels)
 
     def _start(self, child, on_exit=None):
         self.children.append(child)

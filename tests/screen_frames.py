@@ -21,6 +21,8 @@ import pygame  # noqa: E402
 
 SIZES = [(1024, 600), (1280, 720), (1280, 800), (1440, 900), (1920, 1080), (2560, 1440), (3840, 2160)]
 SMALLEST = SIZES[0]
+# The test's sizes: the smallest the layouts are held to and one large 16:9. SIZES (all seven, up to 4K) is for pictures.
+FIT_SIZES = [SIZES[0], (1920, 1080)]
 FRAME_S = 1 / 60
 
 

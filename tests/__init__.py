@@ -16,6 +16,7 @@ temporary folder. tests/test_study_data.py checks them.
 
 import os
 import sys
+import unittest
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _HOME = os.path.expanduser("~")
@@ -56,3 +57,8 @@ def _guard(event, args):
 
 
 sys.addaudithook(_guard)
+
+
+# A test over 2 s is marked @slow. Affected runs set FNIRS_SKIP_SLOW=1 and skip them; the full run
+# and GitHub run them all (the project's CLAUDE.md lists them).
+slow = unittest.skipIf(bool(os.environ.get("FNIRS_SKIP_SLOW")), "slow: runs in the full run and on GitHub")

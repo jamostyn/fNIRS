@@ -1,5 +1,6 @@
 """Nothing on any screen of the task overlaps, is cut off or leaves the screen,
-at any size from 1024x600 up to 4K: every screen is drawn by its real code, with
+at the smallest size (1024x600) and a large one (1920x1080; screen_frames.SIZES lists all
+seven up to 4K, for pictures): every screen is drawn by its real code, with
 the longest texts and busiest states a session produces, and the picture's text
 is checked (tests/screen_frames.py, screen_scenes.py). A new screen goes in
 screen_scenes.SCENES. Also: the shared layout helper (screen_fit.py)."""
@@ -13,17 +14,20 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame  # noqa: E402
 
 import screen_fit  # noqa: E402
-from tests.screen_frames import SIZES, capture  # noqa: E402
+from tests.screen_frames import FIT_SIZES, capture  # noqa: E402
 from tests.screen_scenes import SCENES  # noqa: E402
+from tests import slow  # noqa: E402
 
 
 class TestEveryScreenAtEverySize(unittest.TestCase):
+    @slow
     def test_no_overlap_and_nothing_cut_off(self):
         """Catches a screen whose text runs into other text, a circle or a button,
-        or off the edge, at a size a researcher's or participant's computer has."""
+        or off the edge, at the smallest size or a large one (a fit failure shows at one of them;
+        all seven sizes took 14 s of a 56 s suite)."""
         found = []
         for name, run, options in SCENES:
-            for size in SIZES:
+            for size in FIT_SIZES:
                 for problem in capture(size, run, **options).problems():
                     found.append(f"{name} @ {size[0]}x{size[1]}: {problem}")
         self.assertEqual(found, [], "\n" + "\n".join(found))

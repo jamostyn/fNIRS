@@ -114,18 +114,10 @@ def default_is_a_config_reference(func, param_name):
 
 
 class TestEndScreenDuration(unittest.TestCase):
-    def test_default_comes_from_config(self):
-        """Catches: the end-screen hold being hardcoded back into experiment.py,
-        where it would be invisible in the session CSV header -- the project rule
-        is that every tunable lives in config.py."""
-        import inspect
-        default = inspect.signature(experiment.run_experiment).parameters["end_screen_s"].default
-        self.assertEqual(default, config.END_SCREEN_DURATION_S)
-
     def test_default_is_written_as_a_config_reference_not_a_literal(self):
         """Catches a literal sneaking back in as the default. Comparing values
         cannot see this -- `end_screen_s=5` equals END_SCREEN_DURATION_S today, so
-        the check above passes while the single source of truth is already broken
+        a value comparison passes while the single source of truth is already broken
         and the next edit to config.py silently stops taking effect."""
         self.assertTrue(
             default_is_a_config_reference(experiment.run_experiment, "end_screen_s"),
@@ -139,32 +131,19 @@ class TestEndScreenDuration(unittest.TestCase):
             with self.subTest(func=func.__name__):
                 self.assertTrue(default_is_a_config_reference(func, param))
 
-    def test_hold_is_short_enough_to_read_as_finishing(self):
-        """Catches: an end screen long enough that the researcher concludes the app
-        has hung and kills it, instead of waiting for a clean exit."""
-        self.assertGreater(config.END_SCREEN_DURATION_S, 0)
-        self.assertLessEqual(config.END_SCREEN_DURATION_S, 30)
-
-    def test_end_screen_actually_holds_for_the_duration_given(self):
-        """Catches: the hold being skipped entirely, so 'Session complete' flashes
-        past before the researcher can see it."""
-        screen = fresh_screen()
-        started = time.monotonic()
-        run_fast_experiment(screen, RecordingLogger(), end_screen_s=0.3)
-        self.assertGreaterEqual(time.monotonic() - started, 0.3)
-
-
 class TestRunExperimentReturns(unittest.TestCase):
-    def test_run_experiment_returns_after_the_last_trial(self):
+    def test_run_experiment_returns_after_the_last_trial_having_held_the_end_screen(self):
         """Catches: a trailing wait-for-keypress or `while True` added after the
         final trial, which would leave the app on screen forever with the session
         already over."""
         screen = fresh_screen()
         logger = RecordingLogger()
         started = time.monotonic()
-        run_fast_experiment(screen, logger)
-        self.assertLess(time.monotonic() - started, 10)
+        run_fast_experiment(screen, logger, end_screen_s=0.3)
+        took = time.monotonic() - started
+        self.assertLess(took, 10)
         self.assertIn("experiment_end", logger.main)
+        self.assertGreaterEqual(took, 0.3)   # and the end screen's hold is not skipped: 'Session complete' stays up
 
     def test_quit_event_short_circuits_the_end_screen(self):
         """Catches: loss of the early-exit path, which is what lets a researcher

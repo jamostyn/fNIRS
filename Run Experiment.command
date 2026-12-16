@@ -52,7 +52,9 @@ echo "Study session files: the study folder, chosen on a session's first screen"
 # The menu's output goes here (git-ignored, with the pilot data).
 LOG="$PROJECT_DIR/data/launcher.log"
 mkdir -p "$PROJECT_DIR/data"
-"$PYTHON" -c 'import os, sys; os.setsid(); os.execv(sys.executable, [sys.executable, "launcher.py"])' \
+# --dev opens the dev version (analysis windows); a copy without dev_only/
+# (the released one) ignores it and opens the released menu.
+"$PYTHON" -c 'import os, sys; os.setsid(); os.execv(sys.executable, [sys.executable, "launcher.py"] + sys.argv[1:])' --dev \
     </dev/null >"$LOG" 2>&1 &
 MENU=$!
 

@@ -41,6 +41,10 @@ class Workflows(unittest.TestCase):
         self.assertNotRegex(text.split("  publish:")[1], r"\n\s+if:")
         for name in ("mac-apple-silicon.dmg\"", "mac-apple-silicon.dmg.sha256\""):
             self.assertIn(name, text)
+        # a release builds without re-testing only when dev-tests passed the very same files (tree hash)
+        self.assertIn("HEAD^{tree}", text)
+        self.assertIn("skip_tests: ${{ needs.tested.outputs.skip == 'true' }}", text)
+        self.assertEqual(self.read("package.yml").count("if: ${{ !inputs.skip_tests }}"), 3)
 
     def test_the_package_runs_every_test_builds_checks_the_built_app_and_checksums(self):
         """Catches: a build step dropped from the one workflow that both test pushes and releases run."""
