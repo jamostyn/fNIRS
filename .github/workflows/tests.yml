@@ -1,13 +1,16 @@
 name: tests
 
-# Runs for every push to the test branch dev-tests (never main, never a tag): the package workflow, which is
-# exactly what a release runs minus the release itself. On a Mac with an Apple chip: the whole test suite
-# (window tests included, on made-up recordings: there is no data folder here), then the app is built, the
-# built app checks itself without a window, and the disk image and its .sha256 are made and checked and kept
-# with the run for 7 days. Nothing is released. Windows is not tested: the task is not planned for it.
+# Runs for every push to the test branches dev-tests and dev-probe (never main, never a tag): on dev-tests the
+# package workflow, which is exactly what a release runs minus the release itself. On a Mac with an Apple chip
+# (Python 3.11, the Python the app is built with): the whole test suite (window tests included, on made-up
+# recordings: there is no data folder here), then the app is built, the built app checks itself without a window,
+# and the disk image and its .sha256 are made and checked and kept with the run for 7 days. Nothing is released.
+# Windows is not tested: the app is Mac-only (README). A release does not test again what dev-tests already
+# passed (release.yml compares the files). dev-probe is a window probe (tools/push_tests.py --probe): only the
+# tests listed in the file .probe-tests run, nothing is built.
 on:
   push:
-    branches: [dev-tests]
+    branches: [dev-tests, dev-probe]
   workflow_dispatch:
 
 permissions:
@@ -15,4 +18,32 @@ permissions:
 
 jobs:
   package:
+    if: github.ref_name != 'dev-probe'
     uses: ./.github/workflows/package.yml
+
+  probe:
+    if: github.ref_name == 'dev-probe'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - name: Get the source
+        uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'   # the Python package.yml builds with
+      - name: Install what the app needs
+        run: python -m pip install -r requirements.txt
+      - name: Check Tk works
+        run: python -c "import tkinter; root = tkinter.Tk(); root.withdraw(); print('Tk', tkinter.TkVersion); root.destroy()"
+      - name: Run the listed tests
+        shell: bash
+        run: |
+          if [ -f .probe-tests ]; then python -u -X faulthandler -m unittest -v $(cat .probe-tests) 2>&1 | tee tests.log; else echo "no .probe-tests file"; exit 1; fi
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: Name the failing tests
+        if: failure()
+        run: python tools/failed_tests.py tests.log

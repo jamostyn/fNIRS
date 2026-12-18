@@ -119,8 +119,9 @@ class TestPathNeverShows(Sources):
 class TestPilotPlace(Sources):
     def pilot_for(self, env=None, pointer=None):
         real = study_folder.configured
+        given = (env or {}, pointer or {})
         with mock.patch.object(study_folder, "configured",
-                               lambda home=None: real(self.home, env or {}, pointer or {})):
+                               lambda home=None, environ=None, pointer=None: real(self.home, *given)):
             return session_kind.pilot_for("data")
 
     def test_nothing_named_keeps_the_pilot_data_where_it_was(self):
@@ -145,11 +146,11 @@ class TestPilotPlace(Sources):
         self.assertFalse(os.path.exists(gone))
 
     def test_pilot_root_says_where_without_looking(self):
-        with mock.patch.object(study_folder, "configured", lambda home=None: (None, None)):
+        with mock.patch.object(study_folder, "configured", lambda home=None, environ=None, pointer=None: (None, None)):
             self.assertEqual(session_kind.pilot_root("data"), ("data", None))
-        with mock.patch.object(study_folder, "configured", lambda home=None: (self.from_env, None)):
+        with mock.patch.object(study_folder, "configured", lambda home=None, environ=None, pointer=None: (self.from_env, None)):
             self.assertEqual(session_kind.pilot_root("data"), (os.path.join(self.from_env, "pilot"), None))
-        with mock.patch.object(study_folder, "configured", lambda home=None: (None, "bad")):
+        with mock.patch.object(study_folder, "configured", lambda home=None, environ=None, pointer=None: (None, "bad")):
             self.assertEqual(session_kind.pilot_root("data"), (None, "bad"))
 
 

@@ -103,8 +103,8 @@ class TestDataLocation(unittest.TestCase):
     def test_in_the_app_data_goes_to_a_folder_in_home(self):
         """Catches the app saving inside itself, or somewhere (Documents,
         Desktop) where macOS stops the first save to ask permission."""
-        with mock.patch.dict(os.environ, {"HOME": "/Users/r"}):
-            self.assertEqual(app_paths.home_dir(frozen=True), "/Users/r/fNIRS Experiment")
+        with mock.patch.dict(os.environ, {"HOME": "/Users/someone"}):
+            self.assertEqual(app_paths.home_dir(frozen=True), "/Users/someone/fNIRS Experiment")
 
     def test_the_app_knows_it_is_the_app(self):
         """Catches the packaged app failing to recognise itself: it would then
@@ -120,9 +120,9 @@ class TestDataLocation(unittest.TestCase):
         """Catches saved timings being kept beside the code, which inside the
         app means writing into the app."""
         self.addCleanup(importlib.reload, presets)
-        with mock.patch.object(app_paths, "home_dir", lambda: "/Users/r/fNIRS Experiment"):
+        with mock.patch.object(app_paths, "home_dir", lambda frozen=None: "/Users/someone/fNIRS Experiment"):
             importlib.reload(presets)
-            self.assertEqual(presets.PRESET_DIR, "/Users/r/fNIRS Experiment/data/timing_presets")
+            self.assertEqual(presets.PRESET_DIR, "/Users/someone/fNIRS Experiment/data/timing_presets")
 
     def test_the_app_starts_in_its_data_folder(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"HOME": tmp}):
@@ -187,7 +187,7 @@ class TestSelfCheck(unittest.TestCase):
         """Catches the self-check itself being broken, which would fail every
         build -- or worse, pass one that is broken."""
         with tempfile.TemporaryDirectory() as tmp, \
-             mock.patch.object(app_paths, "home_dir", lambda: tmp), \
+             mock.patch.object(app_paths, "home_dir", lambda frozen=None: tmp), \
              mock.patch("sys.stdout", new_callable=io.StringIO) as out:
             code = app_check.main()
             saved_to = os.listdir(tmp)
@@ -207,7 +207,7 @@ class TestSelfCheck(unittest.TestCase):
         exe = "/Applications/X.app/Contents/MacOS/X"
         with mock.patch.object(sys, "frozen", True, create=True), \
              mock.patch.object(sys, "executable", exe), \
-             mock.patch.object(app_paths, "home_dir", lambda: "/Applications/X.app/Contents/Frameworks"), \
+             mock.patch.object(app_paths, "home_dir", lambda frozen=None: "/Applications/X.app/Contents/Frameworks"), \
              self.assertRaisesRegex(RuntimeError, "inside the app"):
             app_check.check_data_folder()
 
